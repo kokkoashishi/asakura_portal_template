@@ -70,82 +70,166 @@ document.addEventListener("keydown", (event) => {
 });
 
 
-// Map：Leafletを使って、おすすめのお店・観光スポットを地図に表示する
-// 店名・場所を変更するときは、この locations の配列を編集します。
-const locations = [
+// Object：お店の情報をオブジェクトの配列で管理する
+// お店を追加・変更するときは、この shops の中を編集します。
+const shops = [
   {
-    name: "喫茶 こもれび",
-    category: "カフェ・飲食店",
-    coordinates: [33.4230, 130.6650],
-    description: "季節の飲みものを楽しめる小さな喫茶店。",
-    type: "cafe"
+    name: "だんごあん",
+    category: "food",
+    categoryLabel: "飲食店・和食",
+    address: "〒838-0011 福岡県朝倉市秋月野鳥196-2",
+    phone: "0946-25-0506",
+    link: "https://instagram.com/dangoan0506?igshid=YmMyMTA2M2Y=",
+    linkLabel: "Instagramを見る",
+    description: "秋月の風景にふれる散策のあとに立ち寄れる和食のお店。",
+    mapId: "shop-map-1",
+    coordinates: [33.4778052, 130.7028843]
   },
   {
-    name: "まちかどベーカリー",
-    category: "カフェ・飲食店",
-    coordinates: [33.4185, 130.6575],
-    description: "焼きたてパンが人気のお店。",
-    type: "cafe"
+    name: "満月食堂",
+    category: "food",
+    categoryLabel: "飲食店・定食",
+    address: "〒838-0065 福岡県朝倉市一木880",
+    phone: "0946-24-5051",
+    link: "https://mizuki-shokudo.com/",
+    linkLabel: "公式サイトを見る",
+    description: "朝倉市一木で、地域の人に親しまれる定食屋。",
+    mapId: "shop-map-2",
+    coordinates: [33.4027232, 130.6646849]
   },
   {
-    name: "花と暮らし みどり",
-    category: "カフェ・飲食店",
-    coordinates: [33.4280, 130.6720],
-    description: "花や雑貨を扱う、町の小さなお店。",
-    type: "cafe"
+    name: "Café＆photo haco.",
+    category: "cafe",
+    categoryLabel: "カフェ・喫茶",
+    address: "〒838-0011 福岡県朝倉市秋月野鳥685-1",
+    phone: "090-2516-8048",
+    link: "https://www.instagram.com/haco_cafephoto?igsh=MWF1bjg1bWNmamg5NA==",
+    linkLabel: "Instagramを見る",
+    description: "秋月城下町の歴史ある町並みで味わうカフェタイム。",
+    mapId: "shop-map-3",
+    coordinates: [33.4682766, 130.693753]
   },
   {
-    name: "秋月の町並み",
-    category: "観光・おでかけスポット",
-    coordinates: [33.4630, 130.6880],
-    description: "歴史ある町並みを散策できるスポット。",
-    type: "spot"
-  },
-  {
-    name: "三連水車の里",
-    category: "観光・おでかけスポット",
-    coordinates: [33.3650, 130.7350],
-    description: "水車や周辺の風景を楽しめるスポット。",
-    type: "spot"
+    name: "焚間珈琲 TAKUMA COFFEE",
+    category: "cafe",
+    categoryLabel: "カフェ・喫茶",
+    address: "〒838-1303 福岡県朝倉市比良松485-7",
+    phone: "0946-23-8696",
+    link: "https://www.instagram.com/takuma.coffee_asakura/profilecard/?igsh=MTRtaXZndHhjZGhpOQ==",
+    linkLabel: "Instagramを見る",
+    description: "比良松エリアでゆっくり過ごせるカフェとドッグラン。",
+    mapId: "shop-map-4",
+    coordinates: [33.3848746, 130.7262919]
   }
 ];
 
-const mapElement = document.getElementById("map");
-if (mapElement && typeof L !== "undefined") {
-  const map = L.map("map");
+// Objectの配列から、お店の紹介カードを作る
+const shopList = document.getElementById("shop-list");
+const shopFilters = document.querySelectorAll(".shop-filter");
 
-  // OpenStreetMapの地図タイルを表示
+function showShops(category = "all") {
+  const filteredShops = category === "all"
+    ? shops
+    : shops.filter((shop) => shop.category === category);
+
+  shopList.innerHTML = "";
+
+  filteredShops.forEach((shop) => {
+    const card = document.createElement("article");
+    card.className = "info-card shop-card";
+
+    card.innerHTML = `
+      <div class="shop-card-top">
+        <span class="photo-tag">${shop.category === "food" ? "FOOD" : "CAFE"}</span>
+        <span class="shop-category">${shop.categoryLabel}</span>
+      </div>
+      <div class="card-body">
+        <p class="card-meta">朝倉市のお店</p>
+        <h3>${shop.name}</h3>
+        <p class="shop-description">${shop.description}</p>
+        <p class="shop-detail"><span>住所</span>${shop.address}</p>
+        <p class="shop-detail"><span>電話</span><a href="tel:${shop.phone}">${shop.phone}</a></p>
+        <a class="text-link shop-external-link" href="${shop.link}" target="_blank" rel="noopener noreferrer">${shop.linkLabel} ↗</a>
+        <div class="shop-map-heading">お店の場所</div>
+        <div class="shop-map" id="${shop.mapId}" aria-label="${shop.name}の地図"></div>
+        <a class="shop-map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.address)}" target="_blank" rel="noopener noreferrer">Googleマップで開く ↗</a>
+      </div>
+    `;
+    shopList.appendChild(card);
+  });
+
+  // 表示中のカードに合わせて、個別の地図を順番に作成する
+  loadShopMaps(filteredShops);
+}
+
+async function loadShopMaps(filteredShops) {
+  for (const shop of filteredShops) {
+    await createShopMap(shop);
+    // 公開住所検索サービスに連続アクセスしすぎないよう少し待つ
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
+
+// ジャンルボタンを押すと、Objectの配列をfilter()で絞り込む
+shopFilters.forEach((button) => {
+  button.addEventListener("click", () => {
+    shopFilters.forEach((item) => item.classList.remove("active"));
+    button.classList.add("active");
+    showShops(button.dataset.filter);
+  });
+});
+
+// 住所または登録済み座標から、各店舗専用のLeaflet地図にピンを表示
+async function createShopMap(shop) {
+  const mapElement = document.getElementById(shop.mapId);
+  if (!mapElement || typeof L === "undefined") return;
+
+  const initialPosition = shop.coordinates || [33.42, 130.66];
+  const map = L.map(mapElement).setView(initialPosition, shop.coordinates ? 16 : 13);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
 
-  // お店と観光スポットでマーカーの色を分ける
-  locations.forEach((location) => {
-    const markerColor = location.type === "cafe" ? "#c58b54" : "#6f8b68";
-
-    L.circleMarker(location.coordinates, {
-      radius: 9,
-      color: "#ffffff",
-      weight: 3,
-      fillColor: markerColor,
-      fillOpacity: 1
-    })
+  if (shop.coordinates) {
+    L.marker(initialPosition)
       .addTo(map)
-      .bindPopup(
-        `<strong>${location.name}</strong><br>${location.category}<br>${location.description}`
-      );
-  });
+      .bindPopup(`<strong>${shop.name}</strong><br>${shop.address}`)
+      .openPopup();
+    setTimeout(() => map.invalidateSize(), 100);
+    return;
+  }
 
-  // 登録した場所がすべて見える範囲に地図を調整
-  map.fitBounds(locations.map((location) => location.coordinates), {
-    padding: [35, 35]
-  });
+  try {
+    const query = encodeURIComponent(shop.address.replace(/^〒\d{3}-\d{4}\s*/, ""));
+    const response = await fetch(`https://photon.komoot.io/api/?q=${query}&limit=1`);
+    if (!response.ok) throw new Error("住所検索に失敗しました");
+    const result = await response.json();
+    const feature = result.features && result.features[0];
+
+    if (!feature) {
+      mapElement.insertAdjacentHTML("afterend", '<p class="map-status">地図上の位置を取得できませんでした。</p>');
+      return;
+    }
+
+    const [longitude, latitude] = feature.geometry.coordinates;
+    map.setView([latitude, longitude], 16);
+    L.marker([latitude, longitude])
+      .addTo(map)
+      .bindPopup(`<strong>${shop.name}</strong><br>${shop.address}`)
+      .openPopup();
+    setTimeout(() => map.invalidateSize(), 100);
+  } catch (error) {
+    console.error(`${shop.name}の地図を読み込めませんでした:`, error);
+    mapElement.insertAdjacentHTML("afterend", '<p class="map-status">地図上の位置を取得できませんでした。</p>');
+  }
 }
 
+// 最初は4店舗すべてを表示
+showShops();
 
 // Weather：Open-Meteo APIから現在の天気を取得する
-// 緯度・経度は朝倉エリアのサンプル。別の町にする場合はここを変更します。
+// 緯度・経度は朝倉市エリアの位置情報です。
 const latitude = 33.423;
 const longitude = 130.665;
 const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&timezone=Asia%2FTokyo`;
